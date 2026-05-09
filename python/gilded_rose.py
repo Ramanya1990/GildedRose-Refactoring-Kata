@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
 
+MIN_QUALITY = 0
+MAX_QUALITY = 50
+LEGENDARY_QUALITY = 80
+
+AGED_BRIE = "Aged Brie"
+SULFURAS = "Sulfuras, Hand of Ragnaros"
+BACKSTAGE_PASS = "Backstage passes to a TAFKAL80ETC concert"
+
 class ItemUpdater(object):
     """Base class. Defines the daily update lifecycle for one item.
 
@@ -37,10 +45,10 @@ class ItemUpdater(object):
 
     def _clamp_quality(self):
         """Keep quality within the legal range for ordinary items."""
-        if self.item.quality < 0:
-            self.item.quality = 0
-        elif self.item.quality > 50:
-            self.item.quality = 50
+        if self.item.quality < MIN_QUALITY:
+            self.item.quality = MIN_QUALITY
+        elif self.item.quality > MAX_QUALITY:
+            self.item.quality = MAX_QUALITY
 
 class NormalItemUpdater(ItemUpdater):
     """Standard goods: degrade by 1, then by 2 once expired."""
@@ -82,11 +90,11 @@ class BackstagePassUpdater(ItemUpdater):
 def updater_for(item):
     """Pick the right updater for an item. Falls back to NormalItemUpdater."""
     name = item.name
-    if name == "Aged Brie":
+    if name == AGED_BRIE:
         return AgedBrieUpdater(item)
-    if name == "Sulfuras, Hand of Ragnaros":
+    if name == SULFURAS:
         return SulfurasUpdater(item)
-    if name == "Backstage passes to a TAFKAL80ETC concert":
+    if name == BACKSTAGE_PASS:
         return BackstagePassUpdater(item)
     return NormalItemUpdater(item)
 
