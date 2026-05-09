@@ -7,6 +7,7 @@ LEGENDARY_QUALITY = 80
 AGED_BRIE = "Aged Brie"
 SULFURAS = "Sulfuras, Hand of Ragnaros"
 BACKSTAGE_PASS = "Backstage passes to a TAFKAL80ETC concert"
+CONJURED_PREFIX = "Conjured"
 
 class ItemUpdater(object):
     """Base class. Defines the daily update lifecycle for one item.
@@ -86,6 +87,16 @@ class BackstagePassUpdater(ItemUpdater):
     def _handle_expired(self):
         self.item.quality = 0
 
+class ConjuredItemUpdater(ItemUpdater):
+    """Conjured items degrade twice as fast as normal items."""
+
+    def _update_quality(self):
+        self.item.quality -= 2
+
+    def _handle_expired(self):
+        # Twice the post-expiry penalty of a normal item.
+        self.item.quality -= 2
+
 
 def updater_for(item):
     """Pick the right updater for an item. Falls back to NormalItemUpdater."""
@@ -96,6 +107,8 @@ def updater_for(item):
         return SulfurasUpdater(item)
     if name == BACKSTAGE_PASS:
         return BackstagePassUpdater(item)
+    if name.startswith(CONJURED_PREFIX):
+        return ConjuredItemUpdater(item)
     return NormalItemUpdater(item)
 
 
