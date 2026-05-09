@@ -11,7 +11,9 @@ def tick(item, days=1):
         gr.update_quality()
     return item
 
-
+# ---------------------------------------------------------------------------
+# 1. Golden master
+# ---------------------------------------------------------------------------
 
 GOLDEN_MASTER_FIXTURE = [
     ("+5 Dexterity Vest", 10, 20),
@@ -48,7 +50,6 @@ Backstage passes to a TAFKAL80ETC concert, 9, 50
 Backstage passes to a TAFKAL80ETC concert, 4, 50
 """
 
-
 def test_golden_master_first_two_days():
     """Run a representative basket and snapshot the first two days verbatim.
 
@@ -83,8 +84,9 @@ def test_golden_master_long_run_is_stable():
         else:
             assert 0 <= it.quality <= 50, f"{it.name} out of bounds: {it.quality}"
 
-
-
+# ---------------------------------------------------------------------------
+# 2. Normal items
+# ---------------------------------------------------------------------------
 
 class TestNormalItem:
     def test_quality_and_sell_in_decrease_by_one_each_day(self):
@@ -105,7 +107,9 @@ class TestNormalItem:
         item = tick(Item("Cloak", sell_in=-1, quality=1))
         assert item.quality == 0
 
-
+# ---------------------------------------------------------------------------
+# 3. Aged Brie
+# ---------------------------------------------------------------------------
 
 class TestAgedBrie:
     def test_increases_in_quality_with_age(self):
@@ -126,7 +130,9 @@ class TestAgedBrie:
         assert item.quality == 50
 
 
-
+# ---------------------------------------------------------------------------
+# 4. Sulfuras
+# ---------------------------------------------------------------------------
 
 class TestSulfuras:
     def test_quality_and_sell_in_never_change(self):

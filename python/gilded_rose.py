@@ -1,5 +1,97 @@
 # -*- coding: utf-8 -*-
 
+class ItemUpdater(object):
+    """Base class. Defines the daily update lifecycle for one item.
+
+    Subclasses override the small hooks below to express each item's rules,
+    rather than overriding ``update`` itself.
+    """
+
+    def __init__(self, item):
+        self.item = item
+
+    def update(self):
+        self._update_quality()
+        self._update_sell_in()
+        if self._is_expired():
+            self._handle_expired()
+        self._clamp_quality()
+
+    # --- hooks -------------------------------------------------------------
+
+    def _update_quality(self):
+        """Daily quality change before the sell-in tick. Default: degrade by 1."""
+        self.item.quality -= 1
+
+    def _update_sell_in(self):
+        """Tick the sell-in clock. Default: one day closer to expiry."""
+        self.item.sell_in -= 1
+
+    def _is_expired(self):
+        """True once the sell-by date has passed."""
+        return self.item.sell_in < 0
+
+    def _handle_expired(self):
+        """Extra adjustment applied on the day after sell-in. Default: degrade by 1 more."""
+        self.item.quality -= 1
+
+    def _clamp_quality(self):
+        """Keep quality within the legal range for ordinary items."""
+        if self.item.quality < 0:
+            self.item.quality = 0
+        elif self.item.quality > 50:
+            self.item.quality = 50
+
+class NormalItemUpdater(ItemUpdater):
+    """Standard goods: degrade by 1, then by 2 once expired."""
+
+
+class AgedBrieUpdater(ItemUpdater):
+    """Aged Brie improves with age, faster once past its sell-in date."""
+
+    def _update_quality(self):
+        self.item.quality += 1
+
+    def _handle_expired(self):
+        self.item.quality += 1
+
+
+class SulfurasUpdater(ItemUpdater):
+    """Legendary item: never has to be sold and never changes."""
+
+    def update(self):
+        # Sulfuras is immutable — no sell_in tick, no quality change, no clamp.
+        return
+
+
+class BackstagePassUpdater(ItemUpdater):
+    """Concert passes appreciate as the date nears, then become worthless."""
+
+    def _update_quality(self):
+        # NOTE: sell_in is still pre-tick here, matching the legacy semantics.
+        self.item.quality += 1
+        if self.item.sell_in <= 10:
+            self.item.quality += 1
+        if self.item.sell_in <= 5:
+            self.item.quality += 1
+
+    def _handle_expired(self):
+        self.item.quality = 0
+
+
+def updater_for(item):
+    """Pick the right updater for an item. Falls back to NormalItemUpdater."""
+    name = item.name
+    if name == "Aged Brie":
+        return AgedBrieUpdater(item)
+    if name == "Sulfuras, Hand of Ragnaros":
+        return SulfurasUpdater(item)
+    if name == "Backstage passes to a TAFKAL80ETC concert":
+        return BackstagePassUpdater(item)
+    return NormalItemUpdater(item)
+
+
+
 class GildedRose(object):
 
     def __init__(self, items):
@@ -7,33 +99,7 @@ class GildedRose(object):
 
     def update_quality(self):
         for item in self.items:
-            if item.name != "Aged Brie" and item.name != "Backstage passes to a TAFKAL80ETC concert":
-                if item.quality > 0:
-                    if item.name != "Sulfuras, Hand of Ragnaros":
-                        item.quality = item.quality - 1
-            else:
-                if item.quality < 50:
-                    item.quality = item.quality + 1
-                    if item.name == "Backstage passes to a TAFKAL80ETC concert":
-                        if item.sell_in < 11:
-                            if item.quality < 50:
-                                item.quality = item.quality + 1
-                        if item.sell_in < 6:
-                            if item.quality < 50:
-                                item.quality = item.quality + 1
-            if item.name != "Sulfuras, Hand of Ragnaros":
-                item.sell_in = item.sell_in - 1
-            if item.sell_in < 0:
-                if item.name != "Aged Brie":
-                    if item.name != "Backstage passes to a TAFKAL80ETC concert":
-                        if item.quality > 0:
-                            if item.name != "Sulfuras, Hand of Ragnaros":
-                                item.quality = item.quality - 1
-                    else:
-                        item.quality = item.quality - item.quality
-                else:
-                    if item.quality < 50:
-                        item.quality = item.quality + 1
+            updater_for(item).update()
 
 
 class Item:
