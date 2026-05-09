@@ -173,3 +173,29 @@ class TestBackstagePasses:
     def test_quality_capped_at_fifty(self):
         item = tick(Item(self.NAME, sell_in=5, quality=49))
         assert item.quality == 50
+
+# ---------------------------------------------------------------------------
+# 6. Conjured items
+# ---------------------------------------------------------------------------
+
+class TestConjuredItem:
+    NAME = "Conjured Mana Cake"
+
+    def test_degrades_twice_as_fast_as_normal(self):
+        item = tick(Item(self.NAME, sell_in=5, quality=10))
+        assert item.quality == 8
+        assert item.sell_in == 4
+
+    def test_degrades_four_times_as_fast_after_sell_in(self):
+        # Normal items degrade by 2 once expired; conjured therefore by 4.
+        item = tick(Item(self.NAME, sell_in=0, quality=10))
+        assert item.quality == 6
+        assert item.sell_in == -1
+
+    def test_quality_never_negative(self):
+        item = tick(Item(self.NAME, sell_in=5, quality=1))
+        assert item.quality == 0
+
+    def test_quality_never_negative_when_expired(self):
+        item = tick(Item(self.NAME, sell_in=-1, quality=3))
+        assert item.quality == 0
